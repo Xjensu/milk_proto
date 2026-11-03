@@ -1,0 +1,47 @@
+{
+  "release": "2026-11-03-planner-groups-compact-1",
+  "source_commits": {
+    "milk_schedule_frontend": "13017b8",
+    "milk_schedule_api": "0a112e9",
+    "excel_processor": "f41ac02",
+    "infrastructure_documentation": "6cb2388"
+  },
+  "features": [
+    "administrator subgroup scheduling",
+    "select an available subgroup when creating lessons",
+    "administrator group editing",
+    "shared lecture mutations and group updates",
+    "smaller multi-stage Rails and API images",
+    "smaller non-root Excel processor image"
+  ],
+  "included_feature_commits": {
+    "milk_schedule_frontend": "ce42e93",
+    "milk_schedule_api": "629b768",
+    "excel_processor": "7341f80"
+  },
+  "schema_migrations": [],
+  "images": {
+    "xjensu/table-bsut-by:2026-11-03-planner-groups-compact-1": {
+      "local_size": "389MB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:7f2c20068246cc399d52fcd9f4bcb6a9c13c52039e130c6c668d28914bf71b5e"
+    },
+    "xjensu/table-api:2026-11-03-planner-groups-compact-1": {
+      "local_size": "1.25GB",
+      "architecture": "amd64",
+      "runtime_checks": ["AWS SDK XML parser", "ExifTool 12.70", "ClamAV", "wkhtmltopdf", "pg", "ruby-vips"],
+      "registry_digest": "sha256:4d3ac8687d798bd02b8a7e4c733ec6d6364bdf6034591d7cf4db11248e11611d"
+    },
+    "xjensu/excel-processor:2026-11-03-planner-groups-compact-1": {
+      "local_size": "548MB",
+      "architecture": "amd64",
+      "source_commit": "f41ac02",
+      "registry_digest": "sha256:397bab3f131be6fe71c81aead3799efc7a0287148dde575f7747a980a3913140"
+    }
+  },
+  "docker_hub_published": true,
+  "local_build_verified": true,
+  "local_deployment_verified": true,
+  "production_deployed": false,
+  "persistent_volumes_reset": false
+}
