@@ -76,7 +76,7 @@ Edit the existing `.env.local`; it is private and is not replaced by Git. These 
 
 ```dotenv
 IMAGE_TAG=2026-10-12-1
-WEB_IMAGE=xjensu/table-bsut-by:2026-11-03-planner-groups-compact-1
+WEB_IMAGE=xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1
 API_IMAGE=xjensu/table-api:2026-11-03-planner-groups-compact-1
 EXCEL_IMAGE=xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 EDGE_IMAGE=xjensu/table-edge:2026-10-28-1
@@ -86,14 +86,14 @@ MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
 `IMAGE_TAG` selects the scheduler image `xjensu/table-scheduler:2026-10-12-1`. The local workstation also has `.excel-upload.compose.yml`, which overrides the effective web/API selections:
 
 ```yaml
-schedule_web: xjensu/table-bsut-by:2026-11-03-planner-groups-compact-1
+schedule_web: xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1
 api_geteway and API-backed workers: xjensu/table-api:2026-11-03-planner-groups-compact-1
 excel_processor: xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 ```
 
 The workstation override maps `api_geteway`, `ops_console`, `outbox_relay`, `media_sanitizer`, `notice_export_worker`, and `schedule_generation_worker` to the same API image. These are the images currently running locally after applying the subgroup-selection release. Other runtime images: `xjensu/table-edge:2026-10-28-1`, `xjensu/table-minio-init:2026-10-17-1`, `xjensu/table-scheduler:2026-10-12-1`, `pgrouting/pgrouting:15-3.5-develop`, `redis:7-alpine`, `xjensu/table-minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2`, and `clamav/clamav@sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0`.
 
-Current release commits: frontend `13017b8` (includes subgroup-selection fix `ce42e93`), API `0a112e9` (includes planner changes `629b768`), and Excel processor `f41ac02` (includes import fix `7341f80`). All three compact tags are published on Docker Hub. The release manifest records their registry digests. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. No database migration is required for this release.
+Current application commits: frontend `5421214` (compatible workload groups across faculties), API `0a112e9`, and Excel processor `f41ac02`. The current Rails image is `xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1`; API and Excel remain at the published compact tags recorded above. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. No database migration is required for this frontend release. The release manifest records the Rails image digest.
 
 For a future update, replace a selector only when that component's image changed: `WEB_IMAGE` for Rails, `API_IMAGE` for API and its workers, `EXCEL_IMAGE` for the workbook processor, `EDGE_IMAGE` for Nginx, `MINIO_INIT_IMAGE` for storage initialization, or `IMAGE_TAG` when the shared scheduler/base tag changes. Use the exact published tag from that update. Do not set every component to one shared tag. If `.excel-upload.compose.yml` exists, update its corresponding `image:` entries too or remove the workstation override after confirming the published images contain the required fixes. Production checkouts should not use workstation-only image overrides.
 

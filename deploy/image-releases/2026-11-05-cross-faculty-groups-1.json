@@ -1,0 +1,32 @@
+{
+  "release": "2026-11-05-cross-faculty-groups-1",
+  "source_commits": {
+    "milk_schedule_frontend": "5421214",
+    "milk_schedule_api": "0a112e9",
+    "excel_processor": "f41ac02",
+    "infrastructure_documentation": "4e13499"
+  },
+  "features": [
+    "show compatible workload groups across faculties",
+    "search compatible groups by name, course, or faculty"
+  ],
+  "schema_migrations": [],
+  "images": {
+    "xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1": {
+      "local_size": "389MB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:83e8f6c72faeb2e7cb745130f55c068384004127529d2173eaa68c40328ef5f3"
+    },
+    "xjensu/table-api:2026-11-03-planner-groups-compact-1": {
+      "registry_digest": "sha256:4d3ac8687d798bd02b8a7e4c733ec6d6364bdf6034591d7cf4db11248e11611d"
+    },
+    "xjensu/excel-processor:2026-11-03-planner-groups-compact-1": {
+      "registry_digest": "sha256:397bab3f131be6fe71c81aead3799efc7a0287148dde575f7747a980a3913140"
+    }
+  },
+  "docker_hub_published": true,
+  "local_build_verified": true,
+  "local_deployment_verified": true,
+  "production_deployed": false,
+  "persistent_volumes_reset": false
+}
