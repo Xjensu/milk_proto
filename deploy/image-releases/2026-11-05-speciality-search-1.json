@@ -1,0 +1,34 @@
+{
+  "release": "2026-11-05-speciality-search-1",
+  "source_commits": {
+    "milk_schedule_frontend": "4e834aa",
+    "milk_schedule_api": "8f48b5f",
+    "excel_processor": "f41ac02",
+    "infrastructure_documentation": "5174ac3"
+  },
+  "features": [
+    "search the complete speciality catalog for groups",
+    "include PostgreSQL client tools in the API runtime image"
+  ],
+  "schema_migrations": [],
+  "images": {
+    "xjensu/table-bsut-by:2026-11-05-speciality-search-1": {
+      "local_size": "389MB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:140eada6371135cee8a595bf70e3fc7f420fd5da12b79809280cea853058cb0c"
+    },
+    "xjensu/table-api:2026-11-05-speciality-search-1": {
+      "local_size": "1.26GB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:eec28db0b7ad7fea29908dd11bdd44d8a60ff52ea18a7548a478ce23a9680174"
+    },
+    "xjensu/excel-processor:2026-11-03-planner-groups-compact-1": {
+      "registry_digest": "sha256:397bab3f131be6fe71c81aead3799efc7a0287148dde575f7747a980a3913140"
+    }
+  },
+  "docker_hub_published": true,
+  "local_build_verified": true,
+  "local_deployment_verified": true,
+  "production_deployed": false,
+  "persistent_volumes_reset": false
+}

@@ -76,8 +76,8 @@ Edit the existing `.env.local`; it is private and is not replaced by Git. These 
 
 ```dotenv
 IMAGE_TAG=2026-10-12-1
-WEB_IMAGE=xjensu/table-bsut-by:2026-11-05-group-funding-1
-API_IMAGE=xjensu/table-api:2026-11-05-group-funding-1
+WEB_IMAGE=xjensu/table-bsut-by:2026-11-05-speciality-search-1
+API_IMAGE=xjensu/table-api:2026-11-05-speciality-search-1
 EXCEL_IMAGE=xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 EDGE_IMAGE=xjensu/table-edge:2026-10-28-1
 MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
@@ -86,35 +86,37 @@ MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
 `IMAGE_TAG` selects the scheduler image `xjensu/table-scheduler:2026-10-12-1`. The local workstation also has `.excel-upload.compose.yml`, which overrides the effective web/API selections:
 
 ```yaml
-schedule_web: xjensu/table-bsut-by:2026-11-05-group-funding-1
-api_geteway and API-backed workers: xjensu/table-api:2026-11-05-group-funding-1
+schedule_web: xjensu/table-bsut-by:2026-11-05-speciality-search-1
+api_geteway and API-backed workers: xjensu/table-api:2026-11-05-speciality-search-1
 excel_processor: xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 ```
 
 In this local checkout, the workstation override maps `api_geteway`, `ops_console`, `outbox_relay`, `media_sanitizer`, `notice_export_worker`, and `schedule_generation_worker` to the same API image. These are the images running locally after applying the group-funding release. Other runtime images: `xjensu/table-edge:2026-10-28-1`, `xjensu/table-minio-init:2026-10-17-1`, `xjensu/table-scheduler:2026-10-12-1`, `pgrouting/pgrouting:15-3.5-develop`, `redis:7-alpine`, `xjensu/table-minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2`, and `clamav/clamav@sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0`.
 
-Current application commits: frontend `c28a4f9` (group funding and responsive directory filters), API `1a20c1b` (group funding basis and directory filters), and Excel processor `f41ac02`. Rails and API use `2026-11-05-group-funding-1`; Excel remains `xjensu/excel-processor:2026-11-03-planner-groups-compact-1`. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. This API release adds the `20261105120000_add_group_funding_basis` migration. The release manifest records image digests.
+Current application commits: frontend `4e834aa` (searches the complete speciality catalog for groups), API `8f48b5f` (includes the PostgreSQL client in the runtime image), and Excel processor `f41ac02`. Rails and API use `2026-11-05-speciality-search-1`; Excel remains `xjensu/excel-processor:2026-11-03-planner-groups-compact-1`. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. This release adds no new database migration. The preceding group-funding release introduced `20261105120000_add_group_funding_basis`; use the migration instructions below only if the installed schema predates that release. The API image now includes `postgresql-client` for PostgreSQL command-line operations.
 
 For a future update, replace a selector only when that component's image changed: `WEB_IMAGE` for Rails, `API_IMAGE` for API and its workers, `EXCEL_IMAGE` for the workbook processor, `EDGE_IMAGE` for Nginx, `MINIO_INIT_IMAGE` for storage initialization, or `IMAGE_TAG` when the shared scheduler/base tag changes. Use the exact published tag from that update. Do not set every component to one shared tag. If `.excel-upload.compose.yml` exists, update its corresponding `image:` entries too or remove the workstation override after confirming the published images contain the required fixes. Production checkouts should not use workstation-only image overrides.
 
 Review changes before pulling:
 
 ```bash
+sudo ./deploy/bin/compose.sh down
+sudo docker system prune -a
 sudo ./deploy/bin/compose.sh config --quiet
 sudo ./deploy/bin/compose.sh config --images
 sudo ./deploy/bin/compose.sh pull
 ```
 
-### Apply the database migration before restarting services
+### Check schema migration status before restarting services
 
-Back up the database and object storage first. This release adds a `funding_basis` column to `student_groups` with the default `free` and a constraint limiting values to `free` or `paid`. The `db.sh migrate` wrapper runs the API image selected above and suppresses schema dump generation, which is not available in the compact runtime image.
+This speciality-search release has no new schema migration. If the installation is already on the preceding group-funding release, continue without a migration. For older databases, back up the database and object storage, then migrate before starting the new API. The migration adds `student_groups.funding_basis`, defaults it to `free`, and constrains values to `free` or `paid`. `db.sh` uses the selected API image and its migration wrapper.
 
 ```bash
 sudo ./deploy/bin/db.sh migrate
 sudo ./deploy/bin/db.sh version
 ```
 
-Confirm the reported current schema version is `20261105120000_add_group_funding_basis`. Do not run seeds or reset data.
+Confirm the reported current schema version is `20261105120000_add_group_funding_basis`. Do not run seeds or reset data during an update.
 
 ### Recreate only changed services
 
