@@ -1,0 +1,36 @@
+{
+  "release": "2026-11-06-cross-course-streams-1",
+  "source_commits": {
+    "milk_schedule_frontend": "f9bf032",
+    "milk_schedule_api": "e2c135a",
+    "excel_processor": "f41ac02",
+    "infrastructure_documentation": "5174ac3"
+  },
+  "features": [
+    "include cross-course stream groups in the planner",
+    "expose faculty data for studying-group selection",
+    "retain PostgreSQL client tools in the API runtime image"
+  ],
+  "schema_migrations": [],
+  "images": {
+    "xjensu/table-bsut-by:2026-11-06-cross-course-streams-1": {
+      "local_size": "390MB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:97b698106856c0b10f4901e11c8263491a781564d6582689771f5a99f065914a"
+    },
+    "xjensu/table-api:2026-11-06-cross-course-streams-1": {
+      "local_size": "1.26GB",
+      "architecture": "amd64",
+      "runtime_checks": ["PostgreSQL client 15.19", "PostgreSQL Ruby client"],
+      "registry_digest": "sha256:92f08de33faaa2f455967763ce39422297f0ad81e5cd5c126be0faaea1302557"
+    },
+    "xjensu/excel-processor:2026-11-03-planner-groups-compact-1": {
+      "registry_digest": "sha256:397bab3f131be6fe71c81aead3799efc7a0287148dde575f7747a980a3913140"
+    }
+  },
+  "docker_hub_published": true,
+  "local_build_verified": true,
+  "local_deployment_verified": true,
+  "production_deployed": false,
+  "persistent_volumes_reset": false
+}

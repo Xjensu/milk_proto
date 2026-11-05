@@ -76,8 +76,8 @@ Edit the existing `.env.local`; it is private and is not replaced by Git. These 
 
 ```dotenv
 IMAGE_TAG=2026-10-12-1
-WEB_IMAGE=xjensu/table-bsut-by:2026-11-05-speciality-search-1
-API_IMAGE=xjensu/table-api:2026-11-05-speciality-search-1
+WEB_IMAGE=xjensu/table-bsut-by:2026-11-06-cross-course-streams-1
+API_IMAGE=xjensu/table-api:2026-11-06-cross-course-streams-1
 EXCEL_IMAGE=xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 EDGE_IMAGE=xjensu/table-edge:2026-10-28-1
 MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
@@ -86,22 +86,20 @@ MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
 `IMAGE_TAG` selects the scheduler image `xjensu/table-scheduler:2026-10-12-1`. The local workstation also has `.excel-upload.compose.yml`, which overrides the effective web/API selections:
 
 ```yaml
-schedule_web: xjensu/table-bsut-by:2026-11-05-speciality-search-1
-api_geteway and API-backed workers: xjensu/table-api:2026-11-05-speciality-search-1
+schedule_web: xjensu/table-bsut-by:2026-11-06-cross-course-streams-1
+api_geteway and API-backed workers: xjensu/table-api:2026-11-06-cross-course-streams-1
 excel_processor: xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 ```
 
 In this local checkout, the workstation override maps `api_geteway`, `ops_console`, `outbox_relay`, `media_sanitizer`, `notice_export_worker`, and `schedule_generation_worker` to the same API image. These are the images running locally after applying the group-funding release. Other runtime images: `xjensu/table-edge:2026-10-28-1`, `xjensu/table-minio-init:2026-10-17-1`, `xjensu/table-scheduler:2026-10-12-1`, `pgrouting/pgrouting:15-3.5-develop`, `redis:7-alpine`, `xjensu/table-minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2`, and `clamav/clamav@sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0`.
 
-Current application commits: frontend `4e834aa` (searches the complete speciality catalog for groups), API `8f48b5f` (includes the PostgreSQL client in the runtime image), and Excel processor `f41ac02`. Rails and API use `2026-11-05-speciality-search-1`; Excel remains `xjensu/excel-processor:2026-11-03-planner-groups-compact-1`. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. This release adds no new database migration. The preceding group-funding release introduced `20261105120000_add_group_funding_basis`; use the migration instructions below only if the installed schema predates that release. The API image now includes `postgresql-client` for PostgreSQL command-line operations.
+Current application commits: frontend `f9bf032` (cross-course stream groups and workload editing), API `e2c135a` (faculty data for studying-group selection), and Excel processor `f41ac02`. Rails and API use `2026-11-06-cross-course-streams-1`; Excel remains `xjensu/excel-processor:2026-11-03-planner-groups-compact-1`. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. This release adds no new database migration. The preceding group-funding release introduced `20261105120000_add_group_funding_basis`; use the migration instructions below only if the installed schema predates that release. The API image includes `postgresql-client` for PostgreSQL command-line operations.
 
 For a future update, replace a selector only when that component's image changed: `WEB_IMAGE` for Rails, `API_IMAGE` for API and its workers, `EXCEL_IMAGE` for the workbook processor, `EDGE_IMAGE` for Nginx, `MINIO_INIT_IMAGE` for storage initialization, or `IMAGE_TAG` when the shared scheduler/base tag changes. Use the exact published tag from that update. Do not set every component to one shared tag. If `.excel-upload.compose.yml` exists, update its corresponding `image:` entries too or remove the workstation override after confirming the published images contain the required fixes. Production checkouts should not use workstation-only image overrides.
 
 Review changes before pulling:
 
 ```bash
-sudo ./deploy/bin/compose.sh down
-sudo docker system prune -a
 sudo ./deploy/bin/compose.sh config --quiet
 sudo ./deploy/bin/compose.sh config --images
 sudo ./deploy/bin/compose.sh pull
