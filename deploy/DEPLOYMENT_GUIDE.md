@@ -76,8 +76,8 @@ Edit the existing `.env.local`; it is private and is not replaced by Git. These 
 
 ```dotenv
 IMAGE_TAG=2026-10-12-1
-WEB_IMAGE=xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1
-API_IMAGE=xjensu/table-api:2026-11-03-planner-groups-compact-1
+WEB_IMAGE=xjensu/table-bsut-by:2026-11-05-group-funding-1
+API_IMAGE=xjensu/table-api:2026-11-05-group-funding-1
 EXCEL_IMAGE=xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 EDGE_IMAGE=xjensu/table-edge:2026-10-28-1
 MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
@@ -86,14 +86,14 @@ MINIO_INIT_IMAGE=xjensu/table-minio-init:2026-10-17-1
 `IMAGE_TAG` selects the scheduler image `xjensu/table-scheduler:2026-10-12-1`. The local workstation also has `.excel-upload.compose.yml`, which overrides the effective web/API selections:
 
 ```yaml
-schedule_web: xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1
-api_geteway and API-backed workers: xjensu/table-api:2026-11-03-planner-groups-compact-1
+schedule_web: xjensu/table-bsut-by:2026-11-05-group-funding-1
+api_geteway and API-backed workers: xjensu/table-api:2026-11-05-group-funding-1
 excel_processor: xjensu/excel-processor:2026-11-03-planner-groups-compact-1
 ```
 
-The workstation override maps `api_geteway`, `ops_console`, `outbox_relay`, `media_sanitizer`, `notice_export_worker`, and `schedule_generation_worker` to the same API image. These are the images currently running locally after applying the subgroup-selection release. Other runtime images: `xjensu/table-edge:2026-10-28-1`, `xjensu/table-minio-init:2026-10-17-1`, `xjensu/table-scheduler:2026-10-12-1`, `pgrouting/pgrouting:15-3.5-develop`, `redis:7-alpine`, `xjensu/table-minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2`, and `clamav/clamav@sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0`.
+In this local checkout, the workstation override maps `api_geteway`, `ops_console`, `outbox_relay`, `media_sanitizer`, `notice_export_worker`, and `schedule_generation_worker` to the same API image. These are the images running locally after applying the group-funding release. Other runtime images: `xjensu/table-edge:2026-10-28-1`, `xjensu/table-minio-init:2026-10-17-1`, `xjensu/table-scheduler:2026-10-12-1`, `pgrouting/pgrouting:15-3.5-develop`, `redis:7-alpine`, `xjensu/table-minio@sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2`, and `clamav/clamav@sha256:ebec5bc138401b36ae987caa1a3fa3c3b2a21ed3d51f0bfa5852825e663e67b0`.
 
-Current application commits: frontend `5421214` (compatible workload groups across faculties), API `0a112e9`, and Excel processor `f41ac02`. The current Rails image is `xjensu/table-bsut-by:2026-11-05-cross-faculty-groups-1`; API and Excel remain at the published compact tags recorded above. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. No database migration is required for this frontend release. The release manifest records the Rails image digest.
+Current application commits: frontend `c28a4f9` (group funding and responsive directory filters), API `1a20c1b` (group funding basis and directory filters), and Excel processor `f41ac02`. Rails and API use `2026-11-05-group-funding-1`; Excel remains `xjensu/excel-processor:2026-11-03-planner-groups-compact-1`. The scheduler remains `xjensu/table-scheduler:2026-10-12-1`; edge and MinIO initialization remain at their existing tags. This API release adds the `20261105120000_add_group_funding_basis` migration. The release manifest records image digests.
 
 For a future update, replace a selector only when that component's image changed: `WEB_IMAGE` for Rails, `API_IMAGE` for API and its workers, `EXCEL_IMAGE` for the workbook processor, `EDGE_IMAGE` for Nginx, `MINIO_INIT_IMAGE` for storage initialization, or `IMAGE_TAG` when the shared scheduler/base tag changes. Use the exact published tag from that update. Do not set every component to one shared tag. If `.excel-upload.compose.yml` exists, update its corresponding `image:` entries too or remove the workstation override after confirming the published images contain the required fixes. Production checkouts should not use workstation-only image overrides.
 
@@ -104,6 +104,17 @@ sudo ./deploy/bin/compose.sh config --quiet
 sudo ./deploy/bin/compose.sh config --images
 sudo ./deploy/bin/compose.sh pull
 ```
+
+### Apply the database migration before restarting services
+
+Back up the database and object storage first. This release adds a `funding_basis` column to `student_groups` with the default `free` and a constraint limiting values to `free` or `paid`. The `db.sh migrate` wrapper runs the API image selected above and suppresses schema dump generation, which is not available in the compact runtime image.
+
+```bash
+sudo ./deploy/bin/db.sh migrate
+sudo ./deploy/bin/db.sh version
+```
+
+Confirm the reported current schema version is `20261105120000_add_group_funding_basis`. Do not run seeds or reset data.
 
 ### Recreate only changed services
 
@@ -123,13 +134,7 @@ If the Excel image changed:
 sudo ./deploy/bin/compose.sh up -d --no-deps --wait --wait-timeout 180 excel_processor
 ```
 
-If an update includes a schema migration, run the migration command specified by that release after the backup and before starting services that require the new schema:
-
-```bash
-sudo ./deploy/bin/db.sh migrate
-```
-
-If no migration is specified, do not run seeds or reset data as part of an image update.
+For releases without a schema migration, skip the migration step and do not run seeds or reset data as part of an image update.
 
 ### Verify and roll back
 

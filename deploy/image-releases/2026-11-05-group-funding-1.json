@@ -1,0 +1,38 @@
+{
+  "release": "2026-11-05-group-funding-1",
+  "source_commits": {
+    "milk_schedule_frontend": "c28a4f9",
+    "milk_schedule_api": "1a20c1b",
+    "excel_processor": "f41ac02",
+    "infrastructure_documentation": "106f9e5"
+  },
+  "features": [
+    "group funding basis: free or paid",
+    "compatible group selection across faculties",
+    "responsive group directory filters",
+    "group admission year listing"
+  ],
+  "schema_migrations": [
+    "20261105120000_add_group_funding_basis"
+  ],
+  "images": {
+    "xjensu/table-bsut-by:2026-11-05-group-funding-1": {
+      "local_size": "389MB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:359c5b271347cdd3025813b3c35b25bafb4184da8db7e29663d510168e0b6aa0"
+    },
+    "xjensu/table-api:2026-11-05-group-funding-1": {
+      "local_size": "1.25GB",
+      "architecture": "amd64",
+      "registry_digest": "sha256:94365674ed73811ddf066b4b9290646bb350487134197a36a23ff1a8bf4adba2"
+    },
+    "xjensu/excel-processor:2026-11-03-planner-groups-compact-1": {
+      "registry_digest": "sha256:397bab3f131be6fe71c81aead3799efc7a0287148dde575f7747a980a3913140"
+    }
+  },
+  "docker_hub_published": true,
+  "local_build_verified": true,
+  "local_deployment_verified": true,
+  "production_deployed": false,
+  "persistent_volumes_reset": false
+}
