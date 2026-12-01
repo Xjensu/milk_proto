@@ -54,3 +54,6 @@ apps/bff/dist/
 
 # Operator-owned antivirus mirror/proxy configuration.
 /deploy/antivirus/freshclam.conf
+
+# Optional workstation-only Excel upload image selection.
+/.excel-upload.compose.yml
