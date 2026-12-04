@@ -2,7 +2,7 @@
 
 The latest full API run used the isolated `milk_schedule_test` database, `HANAMI_ENV=test`, the API working tree mounted read-only, and writable temporary mounts for logs and RSpec's optional status cache. The application database was not selected.
 
-**Result:** 375 examples, 0 failures, 1 pending, latest randomized seed 54850. The one pending example is the existing xit placeholder in spec/slices/admin/action_spec.rb. The latest run used the isolated test database and current API source; it does not include production deployment.
+**Result:** 375 examples, 0 failures, 1 pending, latest randomized seed 57154. The one pending example is the existing xit placeholder in spec/slices/admin/action_spec.rb. The latest run executed inside the rebuilt candidate API image against the isolated test database; it does not include production deployment.
 
 ## Failure groups resolved
 
@@ -19,7 +19,7 @@ These edits do not remove runtime validation or relax authorization. The focused
 
 ## Remaining production verification
 
-A passing API suite is necessary but not sufficient for release. The session-version and timestamp migrations and regenerated structure.sql are committed in the API branch but have not been applied to the application database. The API candidate image has been rebuilt and booted in HANAMI_ENV=test; API-backed worker images have not been built or deployed. Injected Redis failure checks verified password-change rollback and account-update best-effort behavior. Still verify concurrent login/reset/refresh interleavings, a fresh installation and upgrade/rollback rehearsal, and coordinated old/new process cutover before production. Redis Cluster support remains unestablished.
+A passing API suite is necessary but not sufficient for release. The session-version and timestamp migrations and regenerated structure.sql are committed in the API branch but have not been applied to the application database. The API candidate image was rebuilt, booted in HANAMI_ENV=test, and passed all 375 examples, 0 failures, 1 existing pending. Injected Redis failure checks verified password-change rollback and account-update best-effort behavior. Candidate-image probes rejected stale login tokens after an account change and a refresh paused across password change. Still rehearse broader concurrency schedules, fresh installation, upgrade/rollback and coordinated old/new process cutover before production. Redis Cluster support remains unestablished.
 
 
 ## Session-store failure handling update
