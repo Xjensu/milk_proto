@@ -57,7 +57,7 @@ The package helper records the source revisions and creates `dist/milk-schedule-
 
 ## Database and update sequence
 
-Back up the existing PostgreSQL database and object storage, confirm restore procedure, and determine the current migration version. This release adds the following API migrations; apply every pending migration in order using the new API image:
+Back up the existing PostgreSQL database and object storage, confirm restore procedure, and determine the current migration version. **Release gate:** this repository does not include a verified production backup/restore procedure for PostgreSQL or MinIO. The deployment guide's reference to an “established backup procedure” must be resolved with the production operator before cutover: identify the actual backup mechanism, retention/location, credentials/key dependencies, and owner; produce a backup; and verify restoration in an isolated environment. Do not treat a plain `mc mirror` copy as a complete MinIO recovery point when object version history or metadata must be retained. No production backup or restore was run as part of this local preparation. This release adds the following API migrations; apply every pending migration in order using the new API image:
 
 1. `20261126120000_create_week_parity_overrides.rb`
 2. `20261130120000_create_week_parity_anchors.rb`
