@@ -64,7 +64,7 @@ Both readiness endpoints should succeed and the public route should return HTTP 
 
 ## 2. Update an existing installation
 
-This path preserves the current Compose project name, `.env.local`, secrets, named volumes and files. Back up the database and object storage using the established backup procedure before changing application images. Never run `down -v`, `docker volume prune`, database reset or global Docker prune during an update.
+This path preserves the current Compose project name, `.env.local`, secrets, named volumes and files. This repository does not provide a verified production backup/restore procedure for PostgreSQL or MinIO. Before changing application images, use the production operator's documented procedure, record where the backup is stored and how required credentials or encryption keys are recovered, and verify restoration in an isolated environment. The release-specific backup gate and limitations are tracked in [`RELEASE_HANDOFF_2026-12-04.md`](RELEASE_HANDOFF_2026-12-04.md). Do not treat a plain `mc mirror` copy as a complete MinIO recovery point when object versions or metadata must be preserved. Never run `down -v`, `docker volume prune`, database reset or global Docker prune during an update.
 
 ### Fetch configuration and select images
 
