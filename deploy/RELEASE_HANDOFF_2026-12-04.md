@@ -48,6 +48,8 @@ python3 deploy/bin/package-release.py 2026-12-04-admin-scoped-release-1 \
 
 The package helper records the source revisions and creates `dist/milk-schedule-2026-12-04-admin-scoped-release-1.tar.gz`; it excludes local secrets and application source. It works without a workstation `.env.local`: when that file is absent, it temporarily uses `.env.example` for Compose validation and removes the temporary file afterward. Do not include the workstation `.excel-upload.compose.yml` override in a production checkout. It forces local-only image tags and would override the published selectors.
 
+After extracting the archive into the configured production checkout, run `sudo python3 deploy/bin/verify-release.py` before pulling images. It compares the effective Compose image set with `RELEASE.json`, rejects dirty source manifests, and resolves each registry reference to its current manifest digest. It is read-only and requires the configured `.env.local`, Docker Compose, registry access, and Docker Buildx. Record the printed digests in the release record; a missing tag, selector mismatch, or inaccessible registry image stops the cutover.
+
 ## Functional changes
 
 - Multi-role accounts; faculty and department scopes; separate `references.manage` and `schedule.publish` grants. API checks authorization and scope per request, validates account grants, and rejects stale tokens after access changes.
