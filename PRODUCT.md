@@ -41,7 +41,7 @@ Automated, conflict-aware, recommendation-driven scheduling, as against a plain 
 
 ## Brand Commitments
 
-Product name **Milk Schedule**, with the Russian tagline *"Ритм университета в одном экране"* ("The university's rhythm, in one screen"). No confirmed institution name, logo, or identity to preserve beyond the product's own brand — consistent with the generic/multi-institution positioning above.
+Product name **Milk Schedule**. No confirmed institution name, logo, or identity to preserve beyond the product's own brand — consistent with the generic/multi-institution positioning above.
 
 ## Evidence on Hand
 
