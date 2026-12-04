@@ -41,6 +41,8 @@ if dirty:
 
 if not (ROOT / ".env.local").is_file():
     fail(".env.local is missing; configure the production environment before verifying selectors")
+if not (ROOT / "deploy/generated/compose.env").is_file():
+    fail("deploy/generated/compose.env is missing; run deploy/bin/prepare-discovery.py first")
 
 try:
     compose = subprocess.run(
