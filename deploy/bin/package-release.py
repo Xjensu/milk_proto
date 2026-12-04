@@ -63,10 +63,19 @@ environment = {**os.environ, "IMAGE_TAG": base_tag, "IMAGE_NAMESPACE": args.name
                "LAN_BIND_IP": "127.0.0.1", "INGRESS_IP": "172.30.0.2",
                "DISCOVERY_SUBNET": "172.30.0.0/24", "DISCOVERY_IP_RANGE": "172.30.0.128/25",
                **overrides}
-images = subprocess.check_output([
-    "docker", "compose", "--env-file", str(ROOT / ".env.example"),
-    "-f", str(ROOT / "docker-compose.yml"), "config", "--images",
-], env=environment, text=True).splitlines()
+local_env = ROOT / ".env.local"
+generated_local_env = not local_env.exists()
+if generated_local_env:
+    local_env.write_text((ROOT / ".env.example").read_text())
+    local_env.chmod(0o600)
+try:
+    images = subprocess.check_output([
+        "docker", "compose", "--env-file", str(ROOT / ".env.example"),
+        "-f", str(ROOT / "docker-compose.yml"), "config", "--images",
+    ], env=environment, text=True).splitlines()
+finally:
+    if generated_local_env:
+        local_env.unlink(missing_ok=True)
 revisions = {}
 for name in (".", "apps/schedule_web", "apps/api_geteway", "apps/excel_processor", "apps/frontend"):
     revisions[name] = {

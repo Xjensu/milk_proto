@@ -46,7 +46,7 @@ python3 deploy/bin/package-release.py 2026-12-04-admin-scoped-release-1 \
   --excel-tag 2026-11-03-planner-groups-compact-1
 ```
 
-The package helper records the source revisions and creates `dist/milk-schedule-2026-12-04-admin-scoped-release-1.tar.gz`; it excludes local secrets and application source. Do not include the workstation `.excel-upload.compose.yml` override in a production checkout. It forces local-only image tags and would override the published selectors.
+The package helper records the source revisions and creates `dist/milk-schedule-2026-12-04-admin-scoped-release-1.tar.gz`; it excludes local secrets and application source. It works without a workstation `.env.local`: when that file is absent, it temporarily uses `.env.example` for Compose validation and removes the temporary file afterward. Do not include the workstation `.excel-upload.compose.yml` override in a production checkout. It forces local-only image tags and would override the published selectors.
 
 ## Functional changes
 
