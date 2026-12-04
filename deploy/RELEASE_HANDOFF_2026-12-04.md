@@ -11,6 +11,41 @@ Status: the earlier source commits and production-hardening API changes are push
 
 These are independent repositories, not submodules. Build each image using its own repository root as the Docker build context, after checking out and verifying the exact revision. The web Dockerfile builds React and precompiles Rails assets. Build and publish the intended platform, tag uniquely, record registry digests and verify the remote manifests. Local tags `milk-web:multi-roles-local` and `milk-api:multi-roles-local` are workstation-only and are not published release tags.
 
+### Image publication handoff
+
+Suggested immutable registry tags for this release candidate (confirm they are unused before pushing):
+
+- API and every API-backed worker: `xjensu/table-api:2026-12-04-session-hardening-1`.
+- Rails and React web: `xjensu/table-bsut-by:2026-12-04-admin-scoped-1`.
+- Retain the scheduler/base tag `2026-10-12-1`, edge `2026-10-28-1`, MinIO initializer `2026-10-17-1`, and Excel processor `2026-11-03-planner-groups-compact-1`.
+
+Build from clean detached checkouts of the commits above. The API Dockerfile context is `apps/api_geteway`; the web Dockerfile context is `apps/schedule_web`:
+
+```bash
+git -C apps/api_geteway checkout --detach e0a1b8634c9b42b47b40a12aabb4df4a3d4bfda0
+git -C apps/schedule_web checkout --detach f033dda1099ed312adc608f96b8f0571decd83d1
+docker buildx build --platform linux/amd64 \
+  -t xjensu/table-api:2026-12-04-session-hardening-1 --push apps/api_geteway
+docker buildx build --platform linux/amd64 \
+  -t xjensu/table-bsut-by:2026-12-04-admin-scoped-1 --push apps/schedule_web
+docker buildx imagetools inspect xjensu/table-api:2026-12-04-session-hardening-1
+docker buildx imagetools inspect xjensu/table-bsut-by:2026-12-04-admin-scoped-1
+```
+
+Record the returned remote manifest digests in the release record and verify the pushed platform manifests. Use those tags in the production `.env.local` selectors. Generate the deployment-only archive from the release infrastructure checkout after its source snapshot is clean:
+
+```bash
+python3 deploy/bin/package-release.py 2026-12-04-admin-scoped-release-1 \
+  --base-tag 2026-10-12-1 \
+  --api-tag 2026-12-04-session-hardening-1 \
+  --web-tag 2026-12-04-admin-scoped-1 \
+  --edge-tag 2026-10-28-1 \
+  --minio-init-tag 2026-10-17-1 \
+  --excel-tag 2026-11-03-planner-groups-compact-1
+```
+
+The package helper records the source revisions and creates `dist/milk-schedule-2026-12-04-admin-scoped-release-1.tar.gz`; it excludes local secrets and application source. Do not include the workstation `.excel-upload.compose.yml` override in a production checkout. It forces local-only image tags and would override the published selectors.
+
 ## Functional changes
 
 - Multi-role accounts; faculty and department scopes; separate `references.manage` and `schedule.publish` grants. API checks authorization and scope per request, validates account grants, and rejects stale tokens after access changes.
