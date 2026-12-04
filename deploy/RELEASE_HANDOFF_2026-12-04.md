@@ -7,7 +7,7 @@ Status: the earlier source commits and production-hardening API changes are push
 | Component | Repository / branch | Commit |
 | --- | --- | --- |
 | Web (Rails and React) | `Xjensu/milk_schedule_frontend`, `codex/admin-react-redesign-v2-2026-12-02` | `f033dda1099ed312adc608f96b8f0571decd83d1` |
-| API and API-backed workers | `Xjensu/milk_schedule_api`, `codex/day-planner-20261103` | `540e14ff6bf3c00ef4f9632c8f970040d9f04add` |
+| API and API-backed workers | `Xjensu/milk_schedule_api`, `codex/day-planner-20261103` | `e0a1b8634c9b42b47b40a12aabb4df4a3d4bfda0` |
 
 These are independent repositories, not submodules. Build each image using its own repository root as the Docker build context, after checking out and verifying the exact revision. The web Dockerfile builds React and precompiles Rails assets. Build and publish the intended platform, tag uniquely, record registry digests and verify the remote manifests. Local tags `milk-web:multi-roles-local` and `milk-api:multi-roles-local` are workstation-only and are not published release tags.
 
@@ -40,6 +40,17 @@ Do not seed an existing production database. For a new installation only, the se
 Plan rollback together with the database backup: rolling back images alone after these schema and audit changes has not been validated. Do not reset the database or remove volumes.
 
 ## Release gate and verification
+
+### Local production-candidate image smoke check
+
+Built local-only candidate images from the exact pushed source revisions above:
+
+- API and API-backed workers: `milk-api:production-candidate-session-version-2026-12-04`, image ID `sha256:029c967961a221d2fdab192e46fdbe98e59875996a846fc513e2729131c0b0a9`.
+- Rails and React web: `milk-web:production-candidate-admin-scoped-2026-12-04`, image ID `sha256:cb74f66dc5974d14f1e27a3492a13b585f1863fb64ed1b82df2ad36519f5dbad`.
+
+The web image built with its production Dockerfile. The candidate API and web were then run together on the local Compose network against a disposable clone of `milk_schedule_test` and a separate temporary Redis container. The API readiness probe returned HTTP 200; the web readiness probe returned HTTP 200 after it reached the candidate API; and the candidate outbox worker reached healthy status with a heartbeat. The initial web probe was 503 while the temporary API DNS alias was not attached; after correcting the temporary harness alias, the paired probes passed. All candidate containers, the scratch database and Redis container were removed. The normal stack continued using its previous images and its application database was not changed.
+
+These are local image IDs, not registry digests. The images have not been published or deployed. The web smoke used readiness only and does not prove browser workflows, authorization across every role, object-storage worker behavior or an old/new version overlap. Publish uniquely tagged images only after choosing the final release set, record the remote manifest digests, and retain the local IDs below as build evidence.
 
 - React lint, typecheck and production build passed; Rails tests: 1 run, 3 assertions; focused API authorization specs: 95 examples, 0 failures. Ruby syntax and Git whitespace checks passed.
 - Full API suite after local fixture/contract updates: 375 examples, 0 failures, 1 existing pending. This does not establish release readiness by itself.
