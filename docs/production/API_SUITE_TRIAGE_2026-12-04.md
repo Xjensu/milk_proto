@@ -2,7 +2,7 @@
 
 The latest full API run used the isolated `milk_schedule_test` database, `HANAMI_ENV=test`, the API working tree mounted read-only, and writable temporary mounts for logs and RSpec's optional status cache. The application database was not selected.
 
-**Result:** `375 examples, 0 failures, 1 pending`, latest randomized seed `47549` (earlier green run seed `36675`). The one pending example is the existing `xit` placeholder in `spec/slices/admin/action_spec.rb`. This run covers the current local API source and specs; it does not include an image rebuild or production deployment.
+**Result:** 375 examples, 0 failures, 1 pending, latest randomized seed 21842. The one pending example is the existing xit placeholder in spec/slices/admin/action_spec.rb. The latest run used the isolated test database and current local API source; it does not include production deployment.
 
 ## Failure groups resolved
 
@@ -19,9 +19,9 @@ These edits do not remove runtime validation or relax authorization. The focused
 
 ## Remaining production verification
 
-A passing API suite is necessary but not sufficient for release. The local session-version and timestamp migrations and regenerated `config/db/structure.sql` remain uncommitted and have not been applied to the application database. The updated API candidate is being rebuilt locally; API-backed worker images have not been built or deployed. Verify Redis outage behavior, concurrent login/reset/refresh interleavings, a fresh installation and an upgrade/rollback rehearsal, and coordinated old/new process cutover before production. The Redis Lua implementation has only been checked with the currently configured single Redis service; Redis Cluster support is not established.
+A passing API suite is necessary but not sufficient for release. The session-version and timestamp migrations and regenerated config/db/structure.sql are committed in the API branch but have not been applied to the application database. The API candidate image has been rebuilt locally; API-backed worker images have not been built or deployed. The injected password-change Redis failure check passed and proved password/version/audit rollback. Still verify account-update cleanup logging, concurrent login/reset/refresh interleavings, fresh installation and upgrade/rollback, and coordinated old/new process cutover before production. Redis Cluster support remains unestablished.
 
 
 ## Session-store failure handling update
 
-The account-update path treats PostgreSQL session versions as authoritative and catches Redis/connection-pool failures during best-effort refresh cleanup, logging only the account ID and exception class. Self-service password change performs refresh revocation and replacement-token issuance before the account transaction commits; Redis/connection-pool failure returns the explicit 503 operation failure and rolls back the password, session version, and audit write. The full suite passed after these changes (375 examples, 0 failures, 1 pending; seed 47549). An injected Redis outage integration check remains a release gate.
+The account-update path treats PostgreSQL session versions as authoritative and catches Redis/connection-pool failures during best-effort refresh cleanup, logging only the account ID and exception class. Self-service password change performs refresh revocation and replacement-token issuance before the account transaction commits; Redis/connection-pool failure returns the explicit 503 operation failure and rolls back the password, session version, and audit write. The full suite passed after these changes (375 examples, 0 failures, 1 pending; seed 47549). An injected Redis failure check confirmed password/version/audit rollback on the self-service password path. Account-update cleanup logging and full login/reset/refresh interleavings remain release gates.
