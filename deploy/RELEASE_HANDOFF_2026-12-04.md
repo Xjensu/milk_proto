@@ -19,6 +19,8 @@ Suggested immutable registry tags for this release candidate (confirm they are u
 - Rails and React web: `xjensu/table-bsut-by:2026-12-04-admin-scoped-1`.
 - Retain the scheduler/base tag `2026-10-12-1`, edge `2026-10-28-1`, MinIO initializer `2026-10-17-1`, and Excel processor `2026-11-03-planner-groups-compact-1`.
 
+A read-only Docker Hub check on 2026-12-04 found both proposed API/web tags absent, while the current published tags resolved successfully. Recheck immediately before publication because registry state can change.
+
 Build from clean detached checkouts of the commits above. The API Dockerfile context is `apps/api_geteway`; the web Dockerfile context is `apps/schedule_web`:
 
 ```bash
