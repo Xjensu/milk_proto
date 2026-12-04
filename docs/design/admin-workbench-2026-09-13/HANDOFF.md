@@ -4871,3 +4871,45 @@ Scope fixed before implementation: account role storage, account create/edit/lis
 - Accounts now shows all roles, filters by membership and uses labelled native checkboxes in the editor. A mixed staff/teacher account gets a direct route to the teacher cabinet and back. `unslop-ui` pass removed redundant Accounts copy only (U3/U4); useful validation, error, loading and empty states remain.
 - Focused review using `hunt-auth-bypass`, `hunt-idor`, `hunt-csrf`, `hunt-business-logic`, and `hunt-xss`: checked server-side role assignment, target-account scope policy, signed-token role claims, CSRF-protected Rails forms, and escaped React account labels. No new issue was found in those paths. Existing access tokens may remain valid for their 15-minute lifetime after a role edit; refresh sessions are revoked. A live authenticated browser journey was not performed because no test credentials were provided.
 - Verification: migration `20261203150000_add_account_roles` applied successfully to local Docker DB; rollback-only create/update exercised two roles, token claims and read-back; scoped-admin escalation check denied; Rails `zeitwerk:check` passed; Rails and API Ruby syntax passed; frontend lint and typecheck passed; production web build passed. API RSpec could not run: the runtime image omits `spec` and host gems are not installed. Web, API and two web replicas are deployed as `milk-web:multi-roles-local` and `milk-api:multi-roles-local`; `/up` returned 200.
+
+### 2026-12-04 production readiness: account deletion audit
+
+The account deletion endpoint now writes `account.delete` with the actor and the safe pre-deletion account projection in the deletion transaction. An audit write failure rolls the deletion back. Existing self-deletion and upload dependency checks remain. A controlled isolated `milk_schedule_test` database check verified the deleted row, actor, roles in the audit, absence of password digest, and rollback on an injected audit failure; temporary accounts were rolled back or removed. The existing authorization suite passed (95 examples). This does not resolve the full API suite failures, and concurrent authorization/last-super-admin mutation behavior requires separate review. Source changes are not yet built into the running local API image.
+
+### 2026-12-04 account authorization concurrency
+
+Account create, update and delete now share a PostgreSQL transaction-scoped advisory lock and re-read the actor after locking. Updates also re-read the target and run the existing self-lockout/last-super-admin and effective-state checks while holding the lock. Two simultaneous cross-demotion operations in the isolated test database produced one success, one forbidden result, and one remaining active super administrator. The deletion audit check still passed. Changes have not yet been built into the running API image; direct SQL or other account mutation paths that do not acquire this lock are outside that guarantee.
+
+### 2026-12-04 self-service password race
+
+Self-service password changes now validate the current password and account status under the account-management lock, and write a safe audit event in the same transaction. Isolated database checks verified rejection of a password made stale by a concurrent reset, preservation of the reset, a successful change and audit without the digest. Redis revocation still occurs outside the database transaction and needs separate race/failure review. The local API image has not been rebuilt.
+
+### 2026-12-04 refresh token index concurrency
+
+Redis issue, rotate, revoke and revoke-all operations now use atomic Lua scripts to keep token keys and account indexes synchronized. A real Redis run of 100 rotate/revoke-all races found no surviving replacement, and normal rotation and single-token revocation passed. The PostgreSQL-to-Redis credential-change gap and authentication-to-token-issue race remain unresolved, as does the full API suite. Auth/authorization selection: 153 examples, 11 known optional authentication harness failures, 142 passing. These source changes are not in the running API image.
+
+### 2026-12-04 disabled refresh-token cleanup
+
+A rotated refresh token is now revoked if its account is missing or disabled. An isolated PostgreSQL/Redis check verified the replacement remains unusable after re-enabling the account. The remaining cross-store revocation and login races are documented in `docs/production/SESSION_REVOCATION_DESIGN_2026-12-04.md`; durable session versions are not yet implemented and the API image has not been rebuilt.
+
+### 2026-12-04 durable session version, in progress
+
+The API working tree adds a PostgreSQL account session version and includes it in access and refresh tokens. Account updates and password changes increment it transactionally. The migration has been run only on `milk_schedule_test`; controlled checks passed for normal sessions, stale refresh rejection and stale access version comparison. Full HTTP and concurrency verification, schema dump regeneration and rollout review remain pending. Legacy sessions will be invalidated; no running API image was rebuilt and the application database was not migrated.
+
+### 2026-12-04 durable session HTTP verification
+
+Controlled requests against the isolated test database verified login 201, authenticated read 200, stale access 401 and stale refresh 401 after a session version increment, followed by successful fresh login and authenticated read. The full API suite now has 368 examples, 85 failures and 1 pending (four additional resolver fixture failures due to the required version claim). These must be resolved and the migration/schema/deployment cutover reviewed before production; the running API has not been rebuilt.
+
+### 2026-12-04 combined schema dump gap
+
+A temporary dump from the isolated API test database revealed that the committed schema dump omits the scoped grants/audit and session-version changes, while the isolated database lacks Excel processor-owned objects present in the committed dump. The dump was not overwritten. A complete disposable database with both applications' migrations is required to regenerate and verify a fresh-install schema safely.
+
+### 2026-12-04 production readiness follow-up
+
+The previous session-version entries above are superseded: durable session-version invalidation is now implemented in the local API working tree, and `config/db/structure.sql` has been regenerated from a disposable combined API/Excel schema and restored into a second disposable database. The new `20261204120000_add_account_session_version` and `20261204130000_fix_excel_file_timestamp_defaults` migrations have not been applied to the application database or included in a published image.
+
+The token resolver now requires a positive version claim and compares it with the active account record. Focused resolver specs pass (24 examples); two explicit tests reject missing and stale versions. Controlled isolated HTTP requests confirmed stale access and refresh credentials return 401 and a fresh login succeeds. The full suite then passed with 375 examples, 0 failures and 1 pending. Stale context, timestamp, route, lock, display-label and optional-auth fixtures were aligned to the current contracts; new checks preserve capacity filtering, placement locks, safe conflict messages and admin-only room occupancy. Candidate image `milk-api:production-candidate-session-version-2026-12-04` builds locally, but is not running or published. Redis outage behavior, real auth interleavings, cutover and rollback remain unverified. See `docs/production/SESSION_REVOCATION_DESIGN_2026-12-04.md`, `docs/production/API_SUITE_TRIAGE_2026-12-04.md`, and `deploy/RELEASE_HANDOFF_2026-12-04.md` for current detail.
+
+### 2026-12-04 production-readiness continuation: session-store failure behavior
+
+The self-service password operation now performs refresh-session revocation and replacement-token issuance before the PostgreSQL transaction commits. Redis/connection-pool failures return the explicit 503 operation failure and roll back the password, session-version and audit writes. Account updates continue to treat PostgreSQL session versions as authoritative; Redis cleanup failures are logged and do not turn a committed change into a reported failure. The full API suite passed after these changes (375 examples, 0 failures, 1 existing pending; randomized seed 47549). Ruby syntax checks, CRLF-aware diff checks, and a local API image rebuild passed. Image `milk-api:production-candidate-session-version-2026-12-04` remains local and is not running or published. Injected Redis outage behavior, production database migration, coordinated worker rollout, and rollback rehearsal remain release gates. The detailed DOCX report is `docs/production/production_error_report.docx`.

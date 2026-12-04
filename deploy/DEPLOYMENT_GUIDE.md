@@ -1,5 +1,7 @@
 # Milk Schedule deployment guide
 
+> **Release candidate, 2026-12-04:** the React administrator and scoped access changes are running locally as workstation images, not published release images. Additional account audit, serialized account updates, Redis refresh-token atomicity, durable session-version invalidation and timestamp-default fixes are still uncommitted in the API working tree. The API suite passes: 375 examples, 0 failures and 1 pending. A candidate API image was built locally as `milk-api:production-candidate-session-version-2026-12-04`, but it has not replaced the running service or been published. Production rollout remains blocked pending Redis outage/interleaving checks and rehearsed migration, backup, cutover and rollback. The two local API migrations `20261204120000_add_account_session_version` and `20261204130000_fix_excel_file_timestamp_defaults` are not included in the older published release selectors described below. See [the release handoff](RELEASE_HANDOFF_2026-12-04.md) for the exact source revisions, migration sequence and rollback limitations.
+
 This guide covers only two routine operations: a fresh installation and an update that keeps the existing database, files, credentials and project settings. Use the infrastructure repository and its `deploy/bin/compose.sh` wrapper so local Compose overrides are loaded consistently.
 
 ## 1. Fresh installation

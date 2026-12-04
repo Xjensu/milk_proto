@@ -1,6 +1,6 @@
 # Deployment handoff: admin workspace and access control
 
-Status: source commits pushed; images have not been published and no production deployment has been performed. The full API suite is failing (see release gate below).
+Status: the earlier source commits are pushed; additional local production-hardening changes are uncommitted. Images containing those changes have not been published, and no production deployment has been performed. The API suite now passes locally; deployment gates remain open.
 
 ## Exact source revisions
 
@@ -30,6 +30,8 @@ Back up the existing PostgreSQL database and object storage, confirm restore pro
 6. `20261203120000_allow_empty_transfer_teachers.rb`
 7. `20261203150000_add_account_roles.rb` (backfills `roles` from the existing `role`)
 8. `20261203160000_add_scoped_permission_grants.rb` (grants and security audit)
+9. `20261204120000_add_account_session_version.rb` (invalidates existing access and refresh sessions; users must sign in again)
+10. `20261204130000_fix_excel_file_timestamp_defaults.rb` (corrects future Excel timestamp defaults)
 
 Check migration history rather than assuming the installation starts at the previous release. Coordinate a maintenance window or otherwise prevent old and new application processes from accepting writes during schema and service cutover; backward compatibility of mixed versions has not been verified. Select the published API image, then use `deploy/bin/db.sh migrate` and `deploy/bin/db.sh version` per `deploy/DEPLOYMENT_GUIDE.md`; verify all expected migration records. Start the new API and check readiness, then recreate the web service and all services using `API_IMAGE`, including generation, outbox, media, notice workers and ops console as appropriate. Confirm effective images with `deploy/bin/compose.sh config --images`: local compose overrides can supersede `.env.local` selectors. Keep the existing project name, volumes and unrelated component image versions.
 
@@ -40,6 +42,14 @@ Plan rollback together with the database backup: rolling back images alone after
 ## Release gate and verification
 
 - React lint, typecheck and production build passed; Rails tests: 1 run, 3 assertions; focused API authorization specs: 95 examples, 0 failures. Ruby syntax and Git whitespace checks passed.
-- Full API suite: 368 examples, 81 failures, 1 pending. Investigate and resolve these failures before production deployment; the local checks do not establish full release readiness.
+- Full API suite after local fixture/contract updates: 375 examples, 0 failures, 1 existing pending. This does not establish release readiness by itself.
 - Local API and web images were rebuilt and readiness checked. A disposable faculty administrator was created through the web flow; the faculty scope and an extra grant were read back from PostgreSQL, and the disposable account was removed. Browser end-to-end verification of all roles and affected pages remains necessary.
 - After rollout verify readiness, sign-in, account creation and saved scope/grant, role restrictions, publication, representative scheduling and transfer flows, and public schedule. Monitor database load: token resolution now reads account authorization state on each authenticated request. Never disclose credentials or tokens in logs.
+
+## Additional local production-readiness work
+
+The following API changes are in the current uncommitted working tree and are not included in the source revisions above: account deletion audit, serialized account-management authorization checks, self-service password/reset race protection, atomic Redis refresh-token operations, durable account session versions, and a forward migration correcting Excel timestamp defaults. The API tree also has an updated `config/db/structure.sql`. Do not build or deploy the published revisions above as if they contained this work.
+
+The added API migrations are `20261204120000_add_account_session_version.rb` and `20261204130000_fix_excel_file_timestamp_defaults.rb`. The session-version change intentionally invalidates all existing access and refresh tokens at cutover; users must sign in again. Deploy the API and API-backed workers together after applying migrations, and prevent old authentication processes from serving requests across cutover. PostgreSQL session versions govern credential validity; Redis revocation is cleanup for account edits. Password changes roll back if Redis session operations fail. Those injected outage paths still need controlled runtime verification. Redis Cluster compatibility and rollback have not been proven.
+
+The latest full suite against the isolated test database reports **375 examples, 0 failures, 1 pending** (seed 47549). The earlier failures were resolved by updating stale fixtures/expectations to current contracts while preserving locks, capacity checks, authorization behavior and safe errors. Focused token resolver, schedule, repository, route and optional-auth specs pass. The candidate API image was rebuilt locally after the Redis failure-handling update as `milk-api:production-candidate-session-version-2026-12-04`; it has not replaced the running API service or been published, and the application database has not been migrated. Production rollout remains blocked pending concurrency/outage checks, coordinated API-backed worker images, and a rehearsal of migration, backup, cutover and rollback.
